@@ -61,7 +61,7 @@ def main():
     except (DictationError, OSError, zipfile.BadZipFile) as error:
         print(f"Deektator setup: {error}", file=sys.stderr)
         return 1
-    print("Setup complete. Start Deektator with run-deektator.cmd.")
+    print("Setup complete. Double-click run-deektator.vbs to open Deektator without a console.")
     return 0
 
 

@@ -1,6 +1,6 @@
 # Deektator
 
-Deektator is an offline dictation app for **Windows** and **Fedora KDE Plasma on Wayland**. Hold a global shortcut while you speak, release it to transcribe, then paste the text into another app. Whisper runs locally on your CPU, with no account or API key required.
+Deektator is an offline dictation app for **Windows** and **Fedora KDE Plasma on Wayland**. Hold a global shortcut while you speak, then release it to transcribe. On Windows, Deektator pastes the result into the focused text box automatically. Whisper runs locally on your CPU, with no account or API key required.
 
 - **Hold to dictate** from another app, or start and stop recording from Deektator's window.
 - **See when the mic is live** with a bottom-of-screen recording indicator that leaves keyboard focus where it is.
@@ -11,7 +11,7 @@ Deektator is an offline dictation app for **Windows** and **Fedora KDE Plasma on
 
 Download the package for your platform from [GitHub Releases](https://github.com/Thebenmandude/Deektator/releases).
 
-- **Windows x64**. Extract the ZIP and run `Deektator.exe`. Keep it in the extracted folder alongside `_internal`. The archive includes Python and Whisper. Install Microsoft's [x64 Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/) if Whisper reports a missing runtime DLL. Use `deektator-cli.exe --version` or `deektator-cli.exe --help` from a terminal.
+- **Windows x64**. Extract the ZIP and run `Deektator.exe`. It opens without a command window, has its own taskbar icon, and appears as **Deektator** in Task Manager. Keep it in the extracted folder alongside `_internal`. The archive includes Python and Whisper. Install Microsoft's [x64 Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/) if Whisper reports a missing runtime DLL. Use `deektator-cli.exe --version` or `deektator-cli.exe --help` from a terminal.
 - **Fedora 44 KDE x86_64 with AVX2**. Install the downloaded RPM with `sudo dnf install ./deektator-*.rpm`, then open **Deektator** from the application menu or run `deektator`.
 
 Choose **Download Small** on first launch to download the speech model. After that, dictation works offline. Each release includes SHA-256 checksums for its packages.
@@ -22,12 +22,19 @@ On 64-bit Windows 10 (version 1607 or later) or Windows 11, install [64-bit Pyth
 
 ```powershell
 .\setup-windows.cmd
-.\run-deektator.cmd
 ```
+
+After setup, double-click `run-deektator.vbs` in the project folder to open the app without a command window. The window and taskbar use the Deektator icon. A source run appears as **Python** in Task Manager; use the packaged `Deektator.exe` above for a named Deektator process. Keep `run-deektator.cmd` for command-line options and troubleshooting.
 
 Setup installs the microphone dependency and downloads the [whisper.cpp Windows CPU runtime](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.8.3) and the English Whisper Small model. The runtime and models are stored in `%LOCALAPPDATA%\Deektator`. Once setup finishes, recording and transcription work offline.
 
-Keep Deektator open or minimized. Hold **Alt + Windows**, wait for the **Recording** indicator at the bottom of the screen, then speak. Release either key and wait for the result to copy. Paste with **Ctrl + V**. You can also use **Start recording** and **Stop recording** in the window. If the Windows microphone is unavailable, check **Settings → Privacy & security → Microphone** and allow desktop apps to use it.
+Keep Deektator open or minimized to the system tray. Click into a text box, hold **Alt + Windows**, wait for the **Recording** indicator at the bottom of the screen, then speak. You can switch to another text box while speaking. When you release the shortcut, the bottom indicator changes to an animated **Transcribing…** message and stays visible until Deektator has copied the new result and sent **Ctrl + V**. Keep the intended text box selected until the indicator disappears and the transcript appears. **Start recording** and **Stop recording** use the same paste behavior; switch to the destination text box after clicking Stop. If the receiving app does not accept the paste, the transcript stays on the clipboard so you can use **Ctrl + V** yourself. If the Windows microphone is unavailable, check **Settings → Privacy & security → Microphone** and allow desktop apps to use it.
+
+The insertion follows keyboard focus, so place the text caret in the destination field; hovering the mouse over a field is not enough. Pasting replaces highlighted text, just like **Ctrl + V**.
+
+To change the dictation shortcut, click **Settings** beside the Deektator title. Choose your modifier keys and an optional additional key, then click **Save**. The change takes effect immediately and is remembered for future launches. You can also turn the global shortcut off or choose **Restore defaults** to return all settings to their defaults. Shortcuts are paused while Settings is open; release all shortcut keys before using the new combination. Preferences are stored in `%LOCALAPPDATA%\Deektator\windows-settings.json`.
+
+In **Settings → Startup and system tray**, enable **Open when I sign in to Windows** to launch Deektator for your Windows account at sign-in. Enable **Open minimized in the system tray** to start it without the main window. The tray icon remains available while Deektator runs; click it to reopen the window, or right-click it and choose **Quit Deektator**. The window's minimize button sends it to the tray. Closing the window exits Deektator. Keep the extracted release folder in a permanent location before enabling startup, since Windows launches that executable from its current path. If you switch between a source run and the packaged app, save the startup setting in the version you want Windows to launch.
 
 The Windows launcher accepts the same model and language options as the Linux launcher. For example, `.\run-deektator.cmd --language auto --download-model` downloads the multilingual model, and `.\run-deektator.cmd --language auto` starts Deektator with language detection.
 
@@ -84,6 +91,8 @@ Add `--install-launcher` to that command to save the keyboard choice in the desk
 - **Other languages.** Download the multilingual model with `./run-deektator --language auto --download-model`, then launch with `./run-deektator --language auto`. You can also set a language explicitly, for example `--language af` for Afrikaans.
 - **Custom models.** Set `--model` to a GGML model path or `--whisper` to a whisper.cpp executable path. On Linux, the app looks in `${XDG_DATA_HOME:-$HOME/.local/share}/deektator` and `../tools/whisper-models` for its default model. The app can also use an existing `ggml-base.bin` in the model directory.
 - **More options.** Use `--keep-fillers` to retain spoken English fillers, `--manual` to start with the global shortcut off, or `--transcribe path/to/audio.wav` to transcribe a file from the terminal. Run `./run-deektator --help` for all options.
+
+Transcription automatically uses more CPU threads on larger processors (up to 16, leaving some capacity for other apps), while keeping the same model. Windows also uses a faster CPU attention path when the installed runtime supports it. To tune CPU usage yourself, launch with `--threads 8`, for example `.\run-deektator.cmd --threads 8`. Lower values can help when other CPU-intensive apps are running; more threads are not always faster.
 
 ## Where your data goes
 
