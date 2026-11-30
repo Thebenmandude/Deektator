@@ -1,6 +1,7 @@
 """Windows desktop interface for Deektator."""
 
 import queue
+import ctypes
 import tempfile
 import threading
 import time
@@ -11,11 +12,14 @@ from tkinter import ttk
 
 import sounddevice
 
-from .engine import MAX_SECONDS, RELEASE_TAIL_MS, DictationError
+from .engine import APP_ID, MAX_SECONDS, RELEASE_TAIL_MS, DictationError
 from .settings import load_settings, save_settings
 from .win32 import DesktopAPI, DictationChord, RecordingIndicator
 from .windows_audio import WindowsRecording, microphones
 from .windows_settings import SettingsDialog
+
+
+ICON = Path(__file__).resolve().parent / "assets" / "deektator.ico"
 
 
 class Desktop:
@@ -363,8 +367,16 @@ class Desktop:
 
 
 def run(args, engine):
+    # Set the identity before Tk creates a window so Windows groups the app
+    # under its own taskbar button, including when launched with pythonw.exe.
+    shell = ctypes.WinDLL("shell32")
+    set_app_id = shell.SetCurrentProcessExplicitAppUserModelID
+    set_app_id.argtypes = (ctypes.c_wchar_p,)
+    set_app_id.restype = ctypes.c_long
+    set_app_id(APP_ID)
     api = DesktopAPI()
     root = tk.Tk()
+    root.iconbitmap(default=str(ICON))
     Desktop(root, api, args, engine)
     root.mainloop()
     return 0

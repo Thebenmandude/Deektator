@@ -11,7 +11,7 @@ Deektator is an offline dictation app for **Windows** and **Fedora KDE Plasma on
 
 Download the package for your platform from [GitHub Releases](https://github.com/Thebenmandude/Deektator/releases).
 
-- **Windows x64**. Extract the ZIP and run `Deektator.exe`. Keep it in the extracted folder alongside `_internal`. The archive includes Python and Whisper. Install Microsoft's [x64 Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/) if Whisper reports a missing runtime DLL. Use `deektator-cli.exe --version` or `deektator-cli.exe --help` from a terminal.
+- **Windows x64**. Extract the ZIP and run `Deektator.exe`. It opens without a command window, has its own taskbar icon, and appears as **Deektator** in Task Manager. Keep it in the extracted folder alongside `_internal`. The archive includes Python and Whisper. Install Microsoft's [x64 Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/) if Whisper reports a missing runtime DLL. Use `deektator-cli.exe --version` or `deektator-cli.exe --help` from a terminal.
 - **Fedora 44 KDE x86_64 with AVX2**. Install the downloaded RPM with `sudo dnf install ./deektator-*.rpm`, then open **Deektator** from the application menu or run `deektator`.
 
 Choose **Download Small** on first launch to download the speech model. After that, dictation works offline. Each release includes SHA-256 checksums for its packages.
@@ -22,8 +22,9 @@ On 64-bit Windows 10 (version 1607 or later) or Windows 11, install [64-bit Pyth
 
 ```powershell
 .\setup-windows.cmd
-.\run-deektator.cmd
 ```
+
+After setup, double-click `run-deektator.vbs` in the project folder to open the app without a command window. The window and taskbar use the Deektator icon. A source run appears as **Python** in Task Manager; use the packaged `Deektator.exe` above for a named Deektator process. Keep `run-deektator.cmd` for command-line options and troubleshooting.
 
 Setup installs the microphone dependency and downloads the [whisper.cpp Windows CPU runtime](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.8.3) and the English Whisper Small model. The runtime and models are stored in `%LOCALAPPDATA%\Deektator`. Once setup finishes, recording and transcription work offline.
 
