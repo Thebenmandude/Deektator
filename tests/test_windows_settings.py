@@ -21,10 +21,17 @@ class WindowsSettingsTests(unittest.TestCase):
             ("deektator.windows.load_settings", lambda: load_settings(self.path)),
             ("deektator.windows.save_settings", lambda settings: save_settings(settings, self.path)),
             ("deektator.windows.microphones", lambda _audio: ([(0, "Test microphone")], 0)),
+            ("deektator.windows.current_startup_command", lambda: None),
         ]:
             patcher = patch(target, replacement)
             patcher.start()
             self.addCleanup(patcher.stop)
+        self.startup_patcher = patch("deektator.windows.set_startup_command")
+        self.startup_write = self.startup_patcher.start()
+        self.addCleanup(self.startup_patcher.stop)
+        self.tray_patcher = patch("deektator.windows_tray.TrayIcon")
+        self.tray = self.tray_patcher.start()
+        self.addCleanup(self.tray_patcher.stop)
         self.root = tk.Tk()
         self.api = Mock()
         self.api.key_down.return_value = False
@@ -99,6 +106,51 @@ class WindowsSettingsTests(unittest.TestCase):
         self.app = Desktop(self.root, self.api, self.args, self.engine)
         self.assertIsNone(self.app.chord)
         self.assertTrue(load_settings(self.path)[0].enabled)
+
+    def test_startup_and_tray_options_are_saved_and_launch_hidden(self):
+        from deektator.windows import Desktop
+
+        self.app.open_settings()
+        dialog = self.app.settings_dialog
+        dialog.start_with_windows.set(True)
+        dialog.start_minimized.set(True)
+        with patch("deektator.windows.startup_command", return_value='"Deektator.exe"'):
+            dialog.save()
+        self.startup_write.assert_called_with('"Deektator.exe"')
+        self.assertTrue(load_settings(self.path)[0].start_with_windows)
+        self.assertTrue(load_settings(self.path)[0].start_minimized)
+
+        self.app.close()
+        import tkinter as tk
+        self.root = tk.Tk()
+        self.app = Desktop(self.root, self.api, self.args, self.engine)
+        self.assertEqual(self.root.state(), "withdrawn")
+        self.app.tasks.put(("tray", "show"))
+        self.root.after_cancel(self.app.poll_job)
+        self.app.poll()
+        self.assertEqual(self.root.state(), "normal")
+
+    def test_failed_settings_save_restores_previous_startup_entry(self):
+        self.app.open_settings()
+        dialog = self.app.settings_dialog
+        dialog.start_with_windows.set(True)
+        with patch("deektator.windows.current_startup_command", return_value='"old.exe"'), patch(
+            "deektator.windows.startup_command", return_value='"new.exe"',
+        ), patch("deektator.windows.save_settings", side_effect=PermissionError("Read only")):
+            dialog.save()
+        self.assertEqual(self.startup_write.call_args_list[-2:][0].args, ('"new.exe"',))
+        self.assertEqual(self.startup_write.call_args_list[-1].args, ('"old.exe"',))
+        self.assertIs(self.app.settings_dialog, dialog)
+
+    def test_minimize_hides_window_in_tray_and_quit_exits(self):
+        self.root.iconify()
+        self.root.update()
+        self.assertEqual(self.root.state(), "withdrawn")
+        self.app.tasks.put(("tray", "quit"))
+        self.root.after_cancel(self.app.poll_job)
+        self.app.poll()
+        self.assertTrue(self.app.closed)
+        self.tray.return_value.stop.assert_called_once()
 
 
 if __name__ == "__main__":

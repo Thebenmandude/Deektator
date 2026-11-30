@@ -1,4 +1,4 @@
-"""Saved Windows dictation shortcut preferences."""
+"""Saved Windows dictation and startup preferences."""
 
 import json
 import os
@@ -28,6 +28,8 @@ class ShortcutSettings:
     modifiers: tuple = ("Alt", "Windows")
     key: str | None = None
     enabled: bool = True
+    start_with_windows: bool = False
+    start_minimized: bool = False
 
     def __post_init__(self):
         if (
@@ -36,6 +38,8 @@ class ShortcutSettings:
             or len(set(self.modifiers)) != len(self.modifiers)
             or (self.key is not None and (not isinstance(self.key, str) or self.key not in SHORTCUT_KEYS))
             or not isinstance(self.enabled, bool)
+            or not isinstance(self.start_with_windows, bool)
+            or not isinstance(self.start_minimized, bool)
         ):
             raise ValueError("Choose a valid keyboard shortcut.")
         if self.key is None and len(self.modifiers) < 2:
@@ -58,7 +62,10 @@ def load_settings(path=SETTINGS_PATH):
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             raise ValueError("Settings must be an object.")
-        settings = ShortcutSettings(tuple(data["modifiers"]), data["key"], data["enabled"])
+        settings = ShortcutSettings(
+            tuple(data["modifiers"]), data["key"], data["enabled"],
+            data.get("start_with_windows", False), data.get("start_minimized", False),
+        )
     except FileNotFoundError:
         return ShortcutSettings(), None
     except (OSError, UnicodeError, ValueError, TypeError, KeyError):

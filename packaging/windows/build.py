@@ -50,7 +50,7 @@ def copy_notices(destination):
         with urllib.request.urlopen(url, timeout=30) as response, (destination / filename).open("wb") as output:
             shutil.copyfileobj(response, output)
 
-    for name in ("sounddevice", "cffi", "pycparser", "pyinstaller"):
+    for name in ("sounddevice", "cffi", "pycparser", "pyinstaller", "pystray", "pillow", "six"):
         package = distribution(name)
         for file in package.files or []:
             if file.name.lower().startswith(("license", "copying")) and file.locate().is_file():

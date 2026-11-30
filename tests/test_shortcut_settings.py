@@ -78,6 +78,12 @@ class SettingsTests(unittest.TestCase):
                 save_settings(settings, path)
                 self.assertEqual(load_settings(path), (settings, None))
 
+    def test_older_preferences_gain_disabled_startup_defaults(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "settings.json"
+            path.write_text(json.dumps({"modifiers": ["Alt", "Windows"], "key": None, "enabled": True}))
+            self.assertEqual(load_settings(path), (ShortcutSettings(), None))
+
     def test_bad_settings_fall_back_to_default_with_explanation(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "settings.json"

@@ -1,4 +1,4 @@
-"""The Windows shortcut settings dialog."""
+"""The Windows settings dialog."""
 
 import tkinter as tk
 from dataclasses import replace
@@ -53,13 +53,28 @@ class SettingsDialog(tk.Toplevel):
             body, text="Choose a combination unused by your other apps.\nThe shortcut is paused while Settings is open.",
             wraplength=380,
         ).grid(sticky="w", pady=(8, 0))
+
+        startup = ttk.LabelFrame(body, text="Startup and system tray", padding=10)
+        startup.grid(sticky="ew", pady=(16, 8))
+        self.start_with_windows = tk.BooleanVar(self, value=settings.start_with_windows)
+        ttk.Checkbutton(
+            startup, text="Open when I sign in to Windows", variable=self.start_with_windows,
+        ).grid(sticky="w")
+        self.start_minimized = tk.BooleanVar(self, value=settings.start_minimized)
+        ttk.Checkbutton(
+            startup, text="Open minimized in the system tray", variable=self.start_minimized,
+        ).grid(sticky="w", pady=(8, 0))
+        ttk.Label(
+            startup, text="Click the tray icon to reopen Deektator. Right-click it to quit.",
+            wraplength=350,
+        ).grid(sticky="w", pady=(8, 0))
         self.error = tk.StringVar(self)
         ttk.Label(body, textvariable=self.error, wraplength=380, foreground="#a12622").grid(sticky="w", pady=(8, 8))
 
         buttons = ttk.Frame(body)
         buttons.grid(sticky="ew")
         buttons.columnconfigure(1, weight=1)
-        ttk.Button(buttons, text="Restore default", command=self.restore_default).grid(row=0, column=0)
+        ttk.Button(buttons, text="Restore defaults", command=self.restore_default).grid(row=0, column=0)
         ttk.Button(buttons, text="Cancel", command=self.close).grid(row=0, column=2, padx=(16, 8))
         self.save_button = ttk.Button(buttons, text="Save", command=self.save)
         self.save_button.grid(row=0, column=3)
@@ -73,11 +88,17 @@ class SettingsDialog(tk.Toplevel):
 
     def selection(self):
         if not self.enabled.get():
-            return replace(self.last_valid, enabled=False)
+            return replace(
+                self.last_valid, enabled=False,
+                start_with_windows=self.start_with_windows.get(),
+                start_minimized=self.start_minimized.get(),
+            )
         return ShortcutSettings(
             tuple(name for name, variable in self.modifiers.items() if variable.get()),
             None if self.key.get() == "None (modifiers only)" else self.key.get(),
             self.enabled.get(),
+            self.start_with_windows.get(),
+            self.start_minimized.get(),
         )
 
     def refresh(self):
@@ -102,6 +123,8 @@ class SettingsDialog(tk.Toplevel):
         for name, variable in self.modifiers.items():
             variable.set(name in settings.modifiers)
         self.key.set("None (modifiers only)")
+        self.start_with_windows.set(False)
+        self.start_minimized.set(False)
         self.refresh()
 
     def save(self):

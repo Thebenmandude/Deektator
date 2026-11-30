@@ -26,6 +26,9 @@ class AutoPasteTests(unittest.TestCase):
         recording.return_value.input_level.return_value = None
         recording.return_value.worker.is_alive.return_value = True
         self.addCleanup(recording_patch.stop)
+        tray_patch = patch("deektator.windows_tray.TrayIcon")
+        tray_patch.start()
+        self.addCleanup(tray_patch.stop)
         self.root = tk.Tk()
         self.api = Mock()
         self.api.key_down.return_value = False

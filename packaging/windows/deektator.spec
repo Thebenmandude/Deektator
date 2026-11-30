@@ -7,6 +7,7 @@ analysis = Analysis(
     [str(Path(SPECPATH) / "entry.py")],
     pathex=[str(source)],
     datas=[(str(source / "whisper"), "whisper"), (str(icon), "deektator/assets")],
+    hiddenimports=["pystray._win32"],
     excludes=["gi"],
 )
 # The portable bundle uses the standard x64 PortAudio library.

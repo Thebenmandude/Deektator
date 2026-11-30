@@ -17,6 +17,7 @@ from .settings import load_settings, save_settings
 from .win32 import DesktopAPI, DictationChord, RecordingIndicator
 from .windows_audio import WindowsRecording, microphones
 from .windows_settings import SettingsDialog
+from .windows_startup import current_startup_command, set_startup_command, startup_command
 
 
 ICON = Path(__file__).resolve().parent / "assets" / "deektator.ico"
@@ -34,6 +35,8 @@ class Desktop:
             self.settings = replace(self.settings, enabled=False)
         self.chord = DictationChord(api.key_down, self.settings) if self.settings.enabled else None
         self.settings_dialog = None
+        self.tray = None
+        self.closed = False
         self.cancel = threading.Event()
         self.tasks = queue.SimpleQueue()
         self.recording = None
@@ -53,6 +56,7 @@ class Desktop:
         root.minsize(410, 440)
         root.geometry("550x540")
         root.protocol("WM_DELETE_WINDOW", self.close)
+        root.bind("<Unmap>", self.on_unmap)
         main = ttk.Frame(root, padding=20)
         main.pack(fill="both", expand=True)
         main.columnconfigure(0, weight=1)
@@ -103,7 +107,26 @@ class Desktop:
         self.load_devices()
         if settings_error:
             self.status.set(settings_error)
+        try:
+            from .windows_tray import TrayIcon
+
+            self.tray = TrayIcon(ICON, self.tasks)
+            self.tray.start()
+        except (ImportError, OSError, RuntimeError, ValueError) as error:
+            self.tray = None
+            self.status.set(f"System tray unavailable. {error}")
+        if self.settings.start_minimized and self.tray:
+            root.withdraw()
         self.poll()
+
+    def on_unmap(self, event):
+        if event.widget is self.root and self.root.state() == "iconic" and self.tray:
+            self.root.after_idle(self.root.withdraw)
+
+    def show_window(self):
+        self.root.deiconify()
+        self.root.lift()
+        self.root.focus_force()
 
     def refresh_shortcut(self):
         self.shortcut_text.set(
@@ -122,7 +145,16 @@ class Desktop:
         self.settings_dialog = SettingsDialog(self.root, self.settings, self.apply_settings, self.settings_closed)
 
     def apply_settings(self, settings):
-        save_settings(settings)
+        previous_command = current_startup_command()
+        command = startup_command() if settings.start_with_windows else None
+        if command != previous_command:
+            set_startup_command(command)
+        try:
+            save_settings(settings)
+        except Exception:
+            if command != previous_command:
+                set_startup_command(previous_command)
+            raise
         self.settings = settings
         self.chord = DictationChord(self.api.key_down, settings) if settings.enabled else None
         self.refresh_shortcut()
@@ -183,6 +215,12 @@ class Desktop:
             kind, result = self.tasks.get()
             if kind == "model":
                 self.refresh_model(result)
+            elif kind == "tray":
+                if result == "show":
+                    self.show_window()
+                elif result == "quit":
+                    self.close()
+                    return
             else:
                 self.transcribed(result)
         self.poll_job = self.root.after(25, self.poll)
@@ -356,6 +394,9 @@ class Desktop:
         threading.Thread(target=download, name="model-download").start()
 
     def close(self):
+        if self.closed:
+            return
+        self.closed = True
         self.cancel.set()
         for job in (self.poll_job, self.release_job, self.paste_job):
             if job is not None:
@@ -363,6 +404,8 @@ class Desktop:
         if self.recording:
             self.recording.stop.set()
         self.dismiss_indicator()
+        if self.tray:
+            self.tray.stop()
         self.root.destroy()
 
 
